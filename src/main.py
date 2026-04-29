@@ -79,12 +79,15 @@ def crossroadAlgorithm(grid, board, graph, starting):
     board.fill_cell(curr,YELLOW)
     grid[curr[0]][curr[1]]+=1
 
-    while len(graph[curr])>1:
+    while len(graph[curr])>=1:
         # Kill all adj half stitches
-        if grid[graph[curr][0][0]][graph[curr][0][1]] != 1:
+        while graph[curr] and grid[graph[curr][0][0]][graph[curr][0][1]] != 1:
             graph[curr].pop(0)
-        
-        curr = graph[curr].pop(0)
+
+        if len(graph[curr]) >= 1:
+            curr = graph[curr].pop(0)
+        else:
+            return
 
         print(curr)
         board.fill_cell(curr,YELLOW)
@@ -100,6 +103,11 @@ def crossroadAlgorithm(grid, board, graph, starting):
 GRID = [[0,0,1,0,1],
         [1,1,0,0,1],
         [1,1,1,1,0]]
+
+GRID = [[1,1,1,1,1],
+        [1,1,1,1,1],
+        [1,1,1,1,1]]
+
 graph = {}
 
 def main():
