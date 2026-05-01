@@ -4,9 +4,13 @@ BLACK = (0,0,0)
 WHITE = (255,255,255)
 RED = (255,0,0)
 YELLOW = (255,255,0)
+GREEN = (0,255,0)
 
 # E, W, NE, NW, N, SE, SW, S
 pixel_directions = [(0,1),(0,-1),(-1,1),(-1,-1),(-1,0),(1,1),(1,-1),(1,0)]
+
+# E, W, N, NE, NW, S, SE, SW
+pixel_directions = [(0,1),(0,-1),(-1,0),(-1,1),(-1,-1),(1,0),(1,1),(1,-1)]
 
 class Board:
     def __init__(self, grid, cell_size=15, left_margin=0, right_margin=0, top_margin=0, bottom_margin=0):
@@ -72,6 +76,10 @@ class Board:
 #=======================================================
 
 def crossroadAlgorithm(grid, board, graph, starting):
+    if not grid[starting[0]][starting[1]]:
+        print("Starting pixel not in path")
+        return 
+
     curr = starting
     stack = [curr]
     path = [curr]
@@ -79,23 +87,60 @@ def crossroadAlgorithm(grid, board, graph, starting):
     board.fill_cell(curr,YELLOW)
     grid[curr[0]][curr[1]]+=1
 
-    while len(graph[curr])>=1:
+    while graph[curr]:
         # Kill all adj half stitches
         while graph[curr] and grid[graph[curr][0][0]][graph[curr][0][1]] != 1:
             graph[curr].pop(0)
 
-        if len(graph[curr]) >= 1:
+        if graph[curr]:
             curr = graph[curr].pop(0)
-        else:
-            return
 
-        print(curr)
-        board.fill_cell(curr,YELLOW)
-        grid[curr[0]][curr[1]]+=1
-        stack.append(curr)
-        path.append(curr)
-        print(path)
+            # print(curr)
+            board.fill_cell(curr,YELLOW)
+            grid[curr[0]][curr[1]]+=1
+            stack.append(curr)
+            path.append(curr)
+        
+        else:
+
+            for key in graph:
+                print(key, graph[key])
+            
+            backwards = True
+
+            while backwards:
+                    
+                if not stack:
+                    break
+
+                back = stack[-1]
+
+                # Can we think about this shit != number
+                while graph[back] and grid[graph[back][0][0]][graph[back][0][1]] >= 2:
+                    graph[back].pop(0)
+                
+                if graph[back]:
+                    curr = back
+                    backwards = False
+
+                else:
+                    board.fill_cell(back, GREEN)
+                    grid[back[0]][back[1]]+=1
+                    stack.pop()
+                    
+                    path.append(back)
+
+            # while graph[back] and grid[graph[back][-1][0]][graph[back][-1][1]]:
+            #     graph[back].pop()
+
+            # if graph[back]:
+            #     curr = back
+                
+            # print(curr)
+
+        
     
+    return path
     
 
 #=======================================================
@@ -104,30 +149,33 @@ GRID = [[0,0,1,0,1],
         [1,1,0,0,1],
         [1,1,1,1,0]]
 
-GRID = [[1,1,1,1,1],
-        [1,1,1,1,1],
-        [1,1,1,1,1]]
+# GRID = [[1,1,1,1,1],
+#         [1,1,1,1,1],
+#         [0,1,1,1,0]]
+
 
 graph = {}
 
 def main():
     pygame.init()
-    board = Board(GRID, cell_size=15, left_margin=15, right_margin=15, top_margin=15, bottom_margin=75)
+    board = Board(GRID, cell_size=30, left_margin=15, right_margin=15, top_margin=15, bottom_margin=75)
 
     graph = board.drawGrid()
-    print(graph)
+    
+    # for key in graph:
+    #     print(key, graph[key])
 
-    player = 1
-
+    playing = True
     running = True
+    
     while running:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running=False
         
-        if player == 1:
-            crossroadAlgorithm(GRID,board,graph,(2,0))
-            player += 1
+        if playing:
+            print(crossroadAlgorithm(GRID,board,graph,(2,0)))
+            playing = False
 
         board.update()
 
