@@ -38,17 +38,24 @@ class Board:
 
         for x in range(self.rows):
             for y in range(self.cols):
+
+                # Get the coordinates and size of the rectangle
                 rect = pygame.Rect(
                     y*self.cell_size+self.left_margin,
                     x*self.cell_size+self.top_margin,
                     self.cell_size,
                     self.cell_size)
 
+                # Draw the coloured pixels
                 if self.grid[x][y]:
                     pygame.draw.rect(self.screen,RED,rect)
                     coordinate = (x,y)
                     graph[coordinate]=[]
 
+                    # TODO: Algo idea: Iterate the grid every other pixel. When you detect a neighbouring pixel
+                    # Update the graph list for both adjacent pixels
+
+                    # Simultaneously develop the graph for neighbouring pixels
                     for direction in pixel_directions:
                         target = tuple(a+b for a,b in zip(coordinate,direction))
                         if target[0]>=0 and target[0]<self.rows and target[1]>=0 and target[1]<self.cols:
@@ -56,7 +63,7 @@ class Board:
                                 graph[coordinate].append(target)
                 else:
                     pygame.draw.rect(self.screen,WHITE,rect)
-                pygame.draw.rect(self.screen, BLACK, rect, 1)
+                pygame.draw.rect(self.screen, BLACK, rect, 1)      # Draw the outline
 
         return graph
     
@@ -70,98 +77,93 @@ class Board:
 
         pygame.draw.rect(self.screen,colour,rect)
         pygame.draw.rect(self.screen,BLACK,rect,1)
-        
-    def update(self):
+    
+    def update_board(self):
         pygame.display.flip()
+        pygame.time.wait(150) 
     
 #=======================================================
 
-def crossroadAlgorithm(grid, board, graph, starting):
-    if not grid[starting[0]][starting[1]]:
-        print("Starting pixel not in path")
-        return 
+    def crossroadAlgorithm(self, graph, starting):
+        if not self.grid[starting[0]][starting[1]]:
+            print("Starting pixel not in path")
+            return 
 
-    curr = starting
-    stack = [curr]
-    path = [curr]
+        curr = starting
+        stack = [curr]
+        path = [curr]
 
-    board.fill_cell(curr,YELLOW)
-    grid[curr[0]][curr[1]]+=1
+        self.grid[curr[0]][curr[1]]+=1
 
-    while graph[curr]:
-        board.fill_cell(curr,YELLOW)
+        while graph[curr]:
+            self.fill_cell(curr,YELLOW)
 
-        # Kill all adj half stitches
-        while graph[curr] and grid[graph[curr][0][0]][graph[curr][0][1]] != 1:
-            graph[curr].pop(0)
+            # Kill all adj half stitches
+            while graph[curr] and self.grid[graph[curr][0][0]][graph[curr][0][1]] != 1:
+                graph[curr].pop(0)
 
-        if graph[curr]:
-            curr = graph[curr].pop(0)
+            if graph[curr]:
+                curr = graph[curr].pop(0)
 
-            # print(curr)
-            board.fill_cell(curr,BLUE)
-            grid[curr[0]][curr[1]]+=1
-            stack.append(curr)
-            path.append(curr)
-            board.update()
-            pygame.time.wait(150) 
+                self.fill_cell(curr,BLUE)
+                self.grid[curr[0]][curr[1]] += 1
+                stack.append(curr)
+                path.append(curr)
+                self.update_board()
 
-        
-        else:
-            backwards = True
-            while backwards:
+            
+            else:
+                backwards = True
+                
+                while backwards:
+                        
+                    if not stack:
+                        break
+
+                    back = stack[-1]
                     
-                if not stack:
-                    break
+                    while graph[back] and self.grid[graph[back][0][0]][graph[back][0][1]] >= 2:
+                        graph[back].pop(0)
+                    
+                    if graph[back]:
+                        curr = back
+                        backwards = False
+                        self.fill_cell(curr,BLUE)
+                        self.update_board()
 
-                back = stack[-1]
-                
-
-                # Can we think about this shit != number
-                while graph[back] and grid[graph[back][0][0]][graph[back][0][1]] >= 2:
-                    graph[back].pop(0)
-                
-                if graph[back]:
-                    curr = back
-                    backwards = False
-
-                else:
-                    board.fill_cell(back, GREEN)
-                    grid[back[0]][back[1]]+=1
-                    stack.pop()
-                    path.append(back)
-                    board.update()
-                    pygame.time.wait(150) 
-                
+                    else:
+                        self.fill_cell(back, BLUE)
+                        self.grid[back[0]][back[1]] += 1
+                        stack.pop()
+                        path.append(back)
+                        self.update_board()
+                        self.fill_cell(back, GREEN) 
         
-    
-    return path
+        return path
     
 
 #=======================================================
 
-# GRID = [[0,0,1,0,1],
-#         [1,1,0,0,1],
-#         [1,1,1,1,0]]
 
-GRID = [[1 for _ in range(10)] for _ in range(10)]
+GRID = [[1 for _ in range(3)] for _ in range(3)]
 
-# GRID = [[1,1,1,1,1],
-#         [1,1,1,1,1],
-#         [0,1,1,1,0]]
-
+GRID = [[0,0,1,1,0],
+        [0,0,1,0,0],
+        [1,1,0,0,0],
+        [1,1,1,1,1]]
 
 graph = {}
+
+def print_grid(grid):
+    for row in grid:
+        print(row)
 
 def main():
     pygame.init()
     board = Board(GRID, cell_size=30, left_margin=15, right_margin=15, top_margin=15, bottom_margin=75)
-
     graph = board.drawGrid()
     
-    # for key in graph:
-    #     print(key, graph[key])
-
+    
     playing = True
     running = True
     
@@ -171,10 +173,11 @@ def main():
                 running=False
         
         if playing:
-            print(crossroadAlgorithm(GRID,board,graph,(0,0)))
+            print(board.crossroadAlgorithm(graph,(2,0)))
+            print_grid(GRID)
             playing = False
 
-        board.update()
+        board.update_board()
 
     pygame.quit()
 
